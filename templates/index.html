@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ellie Ventas 📱</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #6c5ce7; --success: #00b894; }
+        body { background-color: #f0f2f5; font-family: sans-serif; padding-bottom: 20px; }
+        .nav-pills .nav-link { color: #636e72; font-weight: 600; border-radius: 0; border-bottom: 3px solid transparent; font-size: 0.7rem; padding: 10px 2px; }
+        .nav-pills .nav-link.active { background: none !important; color: var(--primary) !important; border-bottom: 3px solid var(--primary); }
+        .card { border-radius: 15px; border: none; overflow: hidden; margin-bottom: 10px; }
+        .sticky-nav { position: sticky; top: 0; z-index: 1000; background: white; }
+        .img-stock { height: 120px; width: 100%; object-fit: cover; }
+        .scroll-container { max-height: 65vh; overflow-y: auto; padding-bottom: 50px; }
+        .badge-stock { font-size: 0.65rem; }
+        .table-xs { font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<div class="sticky-nav shadow-sm mb-3">
+    <div class="p-3 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0 text-primary">Ellieventas</h5>
+        <a href="/logout" class="btn btn-sm btn-light border">Salir 🚪</a>
+    </div>
+    <ul class="nav nav-pills nav-justified" id="pills-tab" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#tab-venta">🛍️ Vender</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#tab-cobrar">🗓️ Cobros</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#tab-ventas-historial">📊 Ventas</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#tab-stock">📦 Stock</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#tab-balance">💰 Balance</a></li>
+    </ul>
+</div>
+
+<div class="container">
+    <div class="tab-content">
+        
+        <div class="tab-pane fade show active" id="tab-venta">
+            <div class="card shadow-sm p-4">
+                <h6 class="fw-bold mb-3 border-bottom pb-2">Nueva Venta</h6>
+                <form action="/registrar_venta" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Producto</label>
+                        <select name="producto_id" id="select-producto-venta" placeholder="Buscar producto..." required>
+                            <option value="">Selecciona...</option>
+                            {% for p in productos if p.stock > 0 %}
+                            <option value="{{ p.id }}">{{ p.nombre }} (${{ p.precio_venta_mxn }} MXN)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <input type="text" name="cliente" class="form-control mb-2" placeholder="Nombre del Cliente" required>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="small">Precio Final</label><input type="number" name="total" class="form-control" required></div>
+                        <div class="col-6"><label class="small">Abono Inicial</label><input type="number" name="abono" class="form-control" value="0"></div>
+                    </div>
+                    <label class="small">Tipo de Venta</label>
+                    <select name="tipo_pago" class="form-select mb-3">
+                        <option value="Contado">Contado</option>
+                        <option value="Semanal">Semanal</option>
+                        <option value="Quincenal">Quincenal</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary w-100 py-3 fw-bold">FINALIZAR VENTA</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-cobrar">
+            <h6 class="fw-bold mb-3 text-primary">🗓️ Cuentas por Cobrar</h6>
+            <div class="scroll-container">
+                {% for v in ventas if v.monto_pagado < v.monto_total %}
+                <div class="card p-3 shadow-sm border-start border-4 border-warning">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0 fw-bold">{{ v.cliente }}</h6>
+                            <small class="text-muted">{{ v.producto.nombre }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="text-danger fw-bold d-block">Debe: ${{ (v.monto_total - v.monto_pagado)|round(2) }}</span>
+                            <small class="badge bg-light text-dark">Vence: {{ v.proximo_pago.strftime('%d/%m') }}</small>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-primary mt-2 w-100" data-bs-toggle="modal" data-bs-target="#modalAbono{{ v.id }}">REGISTRAR ABONO</button>
+                </div>
+                
+                <div class="modal fade" id="modalAbono{{ v.id }}" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-sm">
+                        <div class="modal-content p-4">
+                            <form action="/abono/{{ v.id }}" method="POST">
+                                <label class="small mb-1">Monto a abonar</label>
+                                <input type="number" name="monto" class="form-control mb-3" placeholder="0.00" required>
+                                <button type="submit" class="btn btn-primary w-100">Confirmar Pago</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-ventas-historial">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">📊 Historial de Ventas</h6>
+                {% set total_mxn_cobrado = ventas|sum(attribute='monto_pagado') %}
+                <span class="badge bg-success">${{ total_mxn_cobrado|round(2) }} MXN</span>
+            </div>
+            <div class="scroll-container">
+                <table class="table table-sm table-hover bg-white rounded shadow-sm table-xs">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Total</th>
+                            <th>Pagado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in ventas|sort(attribute='fecha', reverse=True) %}
+                        <tr>
+                            <td>{{ v.fecha.strftime('%d/%m') }}</td>
+                            <td class="text-truncate" style="max-width: 80px;"><strong>{{ v.cliente }}</strong></td>
+                            <td>${{ v.monto_total }}</td>
+                            <td class="text-success">${{ v.monto_pagado }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-stock">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Inventario ({{ productos|length }})</h6>
+                <button class="btn btn-dark btn-sm" data-bs-toggle="modal" data-bs-target="#modalProducto">+ Nuevo</button>
+            </div>
+            <input type="text" id="inputBusqueda" class="form-control form-control-sm mb-3 shadow-sm" placeholder="🔍 Buscar producto..." onkeyup="filtrarStock()">
+            
+            <div class="scroll-container">
+                <div class="row g-2" id="contenedorProductos">
+                    {% for p in productos %}
+                    <div class="col-6 tarjeta-producto" data-nombre="{{ p.nombre|lower }}">
+                        <div class="card shadow-sm h-100 position-relative">
+                            <a href="{{ url_for('eliminar_producto', id=p.id) }}" class="position-absolute top-0 end-0 badge bg-danger text-decoration-none m-1" onclick="return confirm('¿Borrar stock?')">×</a>
+                            <img src="{{ url_for('static', filename='uploads/' + p.foto) }}" class="img-stock">
+                            <div class="p-2">
+                                <small class="d-block text-truncate fw-bold text-center">{{ p.nombre }}</small>
+                                <span class="text-success fw-bold d-block text-center mb-1">${{ p.precio_venta_mxn }}</span>
+                                <div style="font-size: 0.6rem;" class="text-muted border-top pt-1">
+                                    <div class="d-flex justify-content-between"><span>Costo:</span><span>${{ p.costo_usd }}u</span></div>
+                                    <div class="d-flex justify-content-between"><span>Stock:</span><span class="badge bg-light text-dark border">{{ p.stock }}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-balance">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Balance Capital</h6>
+                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalInversion">+ Inyectar</button>
+            </div>
+            {% set total_inv = inversiones|sum(attribute='monto_usd') %}
+            {% set total_gas = gastos|sum(attribute='monto_usd') %}
+            <div class="card bg-dark text-white p-4 shadow">
+                <small class="opacity-75">Saldo Disponible (USD)</small>
+                <h2 class="fw-bold text-success">${{ (total_inv - total_gas)|round(2) }}</h2>
+                <div class="row mt-3 small text-center">
+                    <div class="col-6 border-end border-secondary"><div>Invertido</div><div>${{ total_inv }}</div></div>
+                    <div class="col-6"><div>Gastado</div><div class="text-warning">${{ total_gas }}</div></div>
+                </div>
+            </div>
+            <button class="btn btn-outline-danger w-100 my-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalGasto">⛽ REGISTRAR GASTO VIAJE</button>
+            <h6 class="small fw-bold text-muted">Movimientos USD</h6>
+            <div class="scroll-container">
+                {% for g in gastos %}
+                <div class="card p-2 border-start border-3 border-danger small">
+                    <div class="d-flex justify-content-between"><span>{{ g.descripcion }}</span><span class="text-danger">-${{ g.monto_usd }}</span></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalProducto" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-4">
+            <h6 class="fw-bold mb-3">Nueva Compra USA</h6>
+            <form action="/agregar_producto" method="POST" enctype="multipart/form-data">
+                <input type="text" name="nombre" class="form-control mb-2" placeholder="Nombre Producto" required>
+                
+                <label class="small fw-bold">Fotos (Máx. 4)</label>
+                <input type="file" name="foto" id="fotosInput" class="form-control mb-2" accept="image/*" multiple required>
+                
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="small">Costo USD</label><input type="number" step="0.01" name="costo_usd" class="form-control" required></div>
+                    <div class="col-6"><label class="small">T. Cambio</label><input type="number" step="0.01" name="tc" class="form-control" value="18.50"></div>
+                </div>
+                <input type="number" name="precio_mxn" class="form-control mb-2" placeholder="Precio Venta MXN" required>
+                <input type="number" name="stock" class="form-control mb-3" value="1">
+                <button type="submit" class="btn btn-primary w-100">Guardar Stock</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalInversion" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-4"><h6 class="fw-bold mb-3">Cargar USD</h6><form action="/nueva_inversion" method="POST"><input type="number" step="0.01" name="monto_usd" class="form-control mb-2" placeholder="Monto" required><input type="number" step="0.01" name="tc" class="form-control mb-2" value="18.50"><button type="submit" class="btn btn-success w-100">Inyectar</button></form></div></div></div>
+<div class="modal fade" id="modalGasto" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-4"><h6 class="fw-bold mb-3">Registrar Gasto</h6><form action="/registrar_gasto" method="POST"><input type="text" name="descripcion" class="form-control mb-2" placeholder="Gasolina, Comida..." required><input type="number" step="0.01" name="monto_usd" class="form-control mb-2" placeholder="USD" required><input type="number" step="0.01" name="tc" class="form-control mb-3" value="18.50"><button type="submit" class="btn btn-danger w-100">Guardar</button></form></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+<script>
+    new TomSelect("#select-producto-venta", { create: false, sortField: { field: "text", direction: "asc" } });
+    
+    // VALIDACIÓN DE MÁXIMO 4 FOTOS
+    const uploadField = document.getElementById("fotosInput");
+    uploadField.onchange = function() {
+        if(this.files.length > 4){
+           alert("¡Ups! Solo puedes subir un máximo de 4 fotos por producto.");
+           this.value = ""; 
+        };
+    };
+
+    function filtrarStock() {
+        let input = document.getElementById('inputBusqueda').value.toLowerCase();
+        let tarjetas = document.getElementsByClassName('tarjeta-producto');
+        for (let i = 0; i < tarjetas.length; i++) {
+            let nombre = tarjetas[i].getAttribute('data-nombre');
+            tarjetas[i].style.display = nombre.includes(input) ? "" : "none";
+        }
+    }
+</script>
+</body>
+</html>
